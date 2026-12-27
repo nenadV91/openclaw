@@ -89,11 +89,11 @@ export const CORE_GATEWAY_METHOD_SPECS_APPENDED = [
     "2026.12",
     SIDECAR_CONTROL_PLANE_WRITE,
   ],
-  ["health.ping", "health-ping", "operator.read", "2026.12"],
-  ["usage.account", "usage", "operator.admin", "2026.12", OBSERVATION],
   ["groupChat.list", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.create", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.send", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.stop", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.retry", "group-chat", "operator.admin", "2026.12"],
+  ["health.ping", "health-ping", "operator.read", "2026.12"],
+  ["usage.account", "usage", "operator.admin", "2026.12", OBSERVATION],
 ] as const satisfies readonly CoreGatewayMethodSpecRow[];
