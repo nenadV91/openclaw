@@ -1,0 +1,41 @@
+# Zajednički razgovor u OpenClaw Control UI-ju
+
+Predlog prve verzije · [Kontrolna lista](SHARED-CHAT-TODO.md) · osnova: 27a4c6da6
+
+## Šta korisnik dobija
+
+Jedan razgovor u bočnoj traci, sa čovekom i više nezavisnih agenata. Svaki odgovor je zasebna poruka svog autora, bez posredničkog prepričavanja. Soba nije Git repozitorijum ni grupa postojećih razgovora. Prva verzija ne uvodi projektnu memoriju, uvoz privatnih razgovora, spoljne servise ni autonomnu debatu.
+
+1. Izaberi „Novi grupni razgovor“, članove i jednog koordinatora. U prvoj verziji članstvo je fiksno; za drugi sastav otvori novu sobu.
+2. Bez oznake odgovara samo koordinator. Izbor iz menija ili oznaka imena menja primaoce samo za tu poruku. Oznaka @svi uključuje i koordinatora. Prikaži imena i broj pokretanja pre slanja; nepoznatu ili dvosmislenu oznaku traži da korisnik razreši.
+3. Izbor određuje ko odgovara, ne ko može da pročita poruku. Sadržaj je dostupan članovima sobe. Privatne poruke ostaju u zasebnim razgovorima.
+4. Uz odgovor izaberi „Pitaj drugog agenta“. Novi zahtev uključuje referencu na original. Prikaži „Uključeno u zahtev“ tek kad Gateway potvrdi uključivanje teksta, nikada „Viđeno“ na osnovu prihvatanja zahteva.
+
+## Šta postoji, a šta nedostaje
+
+- [Broadcast groups](docs/channels/broadcast-groups.md#limitations) izričito navodi da Control UI nema timsku sesiju. [runGroupThread](src/auto-reply/group-thread.ts) već ima paralelno pokretanje i ograničenja rundi, ali ne obezbeđuje trajnu zajedničku istoriju sobe.
+- [Identitet učesnika](packages/gateway-protocol/src/schema/session-participant.ts) razlikuje profil i agenta. Sam identitet nije dozvola pristupa. [ClickClack](extensions/clickclack/src/discussions/service-open.ts) je integracija kanala, ne obavezna zavisnost lokalnog razgovora.
+- [PR 23665](https://github.com/openclaw/openclaw/pull/23665) i [PR 54261](https://github.com/openclaw/openclaw/pull/54261) su zatvoreni bez spajanja. Koristiti ih kao reference za izbor govornika i deljenje transkripta.
+- Isporuka preko sessions_send može dopuniti aktivan zahtev bez zasebne poruke u UI-ju. Ne graditi istoriju spajanjem privatnih sesija niti tumačiti prihvatanje kao objavu.
+
+## Predlog za proveru prototipom
+
+**Claude — izvršavanje.** U izolovanom testu pozvati postojeći mehanizam sa dva lažna agenta, paralelno, maxRounds = 1 i najviše jednim pokretanjem po izabranom agentu. Proveriti da li izbor i pojedinačno otkazivanje mogu kroz adapter. Ako ne mogu, izdvojiti zajednički deo izvršavanja umesto kopiranja petlje ili menjanja pravila drugih kanala.
+
+**Astra GPT — ugovor i integracija.** Pre trajnih promena pregledati dokaz prototipa, dozvole, migraciju, zadržavanje podataka i povratak na staru verziju. Prvo proveriti postojeće Gateway metode za istoriju i događaje; dodati samo nedostajuće operacije.
+
+- Soba: roomId, vlasnik, članovi, koordinator. Gateway proverava identitet iz prijave, članstvo i pravo pozivanja svakog agenta; tekst i ime iz klijenta nisu dokaz identiteta.
+- Poruka: messageId, roomId, rastući seq, autor, tekst, replyTo. Jedinstven ključ zahteva po sobi i pošiljaocu sprečava dupli upis. Zajednička istorija sadrži samo namerne objave i konačne odgovore, ne alate, skrivene instrukcije ili privatne transkripte.
+- Runda: sačuvati izbor agenata i cutoffSeq pri upisu pitanja. Svima proslediti isti ograničeni prozor javnih poruka zaključno sa pitanjem. Referencirani odgovor uključiti eksplicitno ili prijaviti da nije dostupan. Ne učitavati istoriju iz druge sobe. Sesije razdvojiti po paru soba–agent, bez ponovnog ubacivanja istih poruka.
+- Samo potvrđena ljudska poruka pokreće rundu. Odgovori u istoj rundi ne utiču jedni na druge. Dok runda traje, dozvoliti pisanje nacrta, ali ne i novo slanje. Dodatna rasprava je nov ljudski zahtev.
+- Izvršavanje: ključ pitanje–agent–pokušaj, stanje čeka/radi/objavljeno/bez odgovora/greška/otkazano/prekinuto. Upis konačnog odgovora i završetak pokušaja su atomski. Odbaciti kasne rezultate otkazanog pokušaja. Posle restarta ne pokretati model ponovo bez korisnika.
+
+**Astra Native — interfejs.** Raditi sa simuliranim događajima čim ugovor bude dogovoren. Prikazati po jednu karticu po agentu sa imenom, stanjem i kontrolama Stop i Ponovi. Ponoviti samo neuspešni pokušaj sa istim presekom. Po povratku učitati događaje posle poslednjeg potvrđenog seq, ukloniti duplikate po ID-ju i obnoviti kartice iz sačuvanog stanja.
+
+## Kada je prva verzija spremna
+
+1. Čovek traži da agent A predloži jedinstvenu probnu oznaku. Agent B nije pokrenut. Potom B preko „Pitaj drugog agenta“ tačno citira oznaku bez ručnog kopiranja.
+2. U sobi sa tri agenta @svi daje jedno pitanje i tri odvojena ishoda. Agent koji u odgovoru napiše @svi ne pokreće novu rundu.
+3. Zaustavljanje jednog agenta ne prekida druge. Prekid veze, osvežavanje i ponovljeno slanje istog zahteva ne umnožavaju poruke. Restart ne izaziva nove pozive.
+4. Nečlan ne može da učita istoriju niti da prati događaje. Probna oznaka iz privatnog razgovora nije u zahtevima sobe. Postojeći direktni razgovori rade kao ranije.
+5. Tim demonstrira tok u izolovanom okruženju pre odluke o aktiviranju. Povratak mora očuvati stare sesije i ne sme obrisati istoriju sobe.
