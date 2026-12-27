@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "24.24.0"
       - run: corepack enable && pnpm install --frozen-lockfile
-      - run: pnpm build && pnpm ui:build
+      - run: pnpm build
       - run: |
           pnpm test src/gateway/group-chat*.test.ts src/gateway/server-methods/group-chat.test.ts src/gateway/methods/registry.test.ts src/auto-reply/group-thread*.test.ts ui/src/components/group-chat.test.tsx ui/src/components/team-room-sidebar.test.tsx --maxWorkers=1
       - run: pnpm test ui/src/e2e/group-chat.e2e.test.ts ui/src/e2e/sidebar-show-all.e2e.test.ts --maxWorkers=1

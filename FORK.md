@@ -17,7 +17,7 @@ Custom integration se pokreće na push u custom i PR prema custom. GitHub ne zak
 ## Lokalni test na Macu
 
 U ~/code/openclaw-custom proveriti git status -sb, pa po potrebi git pull --ff-only origin custom.
-Za novu verziju: pnpm install --frozen-lockfile && pnpm build && pnpm ui:build.
+Za novu verziju: pnpm install --frozen-lockfile && pnpm build.
 Pokretanje: ./fork-tools/local.zsh start. U drugom terminalu iz istog direktorijuma: ./fork-tools/local.zsh ui.
 Profil oc-test, lokalni port 19789. Prekinuti sa Ctrl+C. Ne koristiti --force, ne povezivati produkcione kanale i ne kopirati produkcionu bazu ili autentifikaciju. Profil nije sandbox za nepoverljiv kod. Podesiti samo odobrene modele i proveriti naplatu pre slanja.
 Kao vlasnik izabrati Group chat → +, najmanje dva agenta i koordinatora. Proveriti jednu poruku koordinatoru, @svi, citiranje, stop/retry i ponovno otvaranje. Pojedinačne i Multi-agent sesije ostaju odvojene.
