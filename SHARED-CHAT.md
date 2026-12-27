@@ -11,6 +11,13 @@ Jedan razgovor u bočnoj traci, sa čovekom i više nezavisnih agenata. Svaki od
 3. Izbor određuje ko odgovara, ne ko može da pročita poruku. Sadržaj je dostupan članovima sobe. Privatne poruke ostaju u zasebnim razgovorima.
 4. Uz odgovor izaberi „Pitaj drugog agenta“. Novi zahtev uključuje referencu na original. Prikaži „Uključeno u zahtev“ tek kad Gateway potvrdi uključivanje teksta, nikada „Viđeno“ na osnovu prihvatanja zahteva.
 
+## Sidebar: dodatna kategorija, bez premeštanja sesija
+
+- **Grupni chat** je zasebna sklopiva sekcija iznad postojeće liste, sa sopstvenim dugmetom + za eksplicitno kreiranje sobe i izbor članova. Samo kreirane sobe imaju roomId.
+- **Multi-agent** zadržava postojeću automatsku klasifikaciju, uključujući prethodno pojedinačne sesije. Takva sesija ne postaje soba.
+- **Pojedinačne sesije** ostaju ispod agenta sa postojećom akcijom za novu sesiju. Ne uvoditi grupni izbor primalaca u taj prikaz.
+- Provera: uporediti prikaz istog skupa sesija pre i posle dodavanja sobe, uključujući pretragu, pinovanje, sklapanje i ponovno učitavanje. Ne prikazivati interne radne sesije sobe kao nove razgovore.
+
 ## Šta postoji, a šta nedostaje
 
 - [Broadcast groups](docs/channels/broadcast-groups.md#limitations) izričito navodi da Control UI nema timsku sesiju. [runGroupThread](src/auto-reply/group-thread.ts) već ima paralelno pokretanje i ograničenja rundi, ali ne obezbeđuje trajnu zajedničku istoriju sobe.
@@ -39,3 +46,11 @@ Jedan razgovor u bočnoj traci, sa čovekom i više nezavisnih agenata. Svaki od
 3. Zaustavljanje jednog agenta ne prekida druge. Prekid veze, osvežavanje i ponovljeno slanje istog zahteva ne umnožavaju poruke. Restart ne izaziva nove pozive.
 4. Nečlan ne može da učita istoriju niti da prati događaje. Probna oznaka iz privatnog razgovora nije u zahtevima sobe. Postojeći direktni razgovori rade kao ranije.
 5. Tim demonstrira tok u izolovanom okruženju pre odluke o aktiviranju. Povratak mora očuvati stare sesije i ne sme obrisati istoriju sobe.
+
+## Faza 1 · rezultat prototipa
+
+[Izolovani test](src/auto-reply/group-thread-room.test.ts) koristi stvarni runGroupThread i simulirane odgovore. Provera: OPENCLAW_VITEST_RUNTIME=node pnpm test src/auto-reply/group-thread-room.test.ts --maxWorkers=1 (3/3).
+
+Jedna soba u memoriji daje isti zamrznuti presek oboma. Sledeći primalac može da citira prethodni odgovor. Prazan i nepoznat izbor se odbijaju, duplikati uklanjaju. Za izvršavanje se prosleđuje samo provereni izbor, bez ponovnog čitanja oznaka iz teksta. Test ne potvrđuje isporuku pravim modelima, trajnost ili dozvole.
+
+Sledeća odluka: pregledati skladištenje, životni vek sobe i proveru prava pre izmene Gateway ugovora. Za sidebar sačuvati postojeće pravilo u ui/src/components/sidebar-projection-memo.ts i ne zaključivati članstvo u sobi na osnovu participants.

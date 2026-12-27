@@ -5,10 +5,10 @@
 
 ## 1 · Prototip — Claude i Astra GPT
 
-- [ ] Definisati ugovor sobe, poruke i pojedinačnog izvršavanja.
-- [ ] Povezati jednu probnu sobu sa dva simulirana agenta preko runGroupThread.
-- [ ] Dokazati da oba agenta dobijaju isti presek zajedničke istorije.
-- [ ] Dokazati da drugi agent može da citira prvi odgovor u narednoj rundi.
+- [x] Definisati ugovor sobe, poruke i pojedinačnog izvršavanja.
+- [x] Povezati jednu probnu sobu sa dva simulirana agenta preko runGroupThread.
+- [x] Dokazati da oba agenta dobijaju isti presek zajedničke istorije.
+- [x] Dokazati da drugi agent može da citira prvi odgovor u narednoj rundi.
 - [ ] Pregledati rezultate i odobriti promene skladišta, dozvola i protokola pre implementacije.
 
 ## 2 · Gateway — Claude
@@ -25,7 +25,8 @@
 
 ## 3 · Control UI — Astra Native
 
-- [ ] Dodati kreiranje sobe sa izborom članova i koordinatora u bočnoj traci.
+- [ ] Dodati zasebnu sklopivu sekciju „Grupni chat“ sa izborom članova i koordinatora pri kreiranju sobe.
+- [ ] Sačuvati automatsko grupisanje „Multi-agent“ i pojedinačne sesije ispod agenata bez duplikata.
 - [ ] Prikazati izabrane agente i broj poziva pre slanja poruke.
 - [ ] Prikazati zasebne poruke sa autorom, statusom i vezom ka pitanju.
 - [ ] Dodati kontrole za prekid i ponavljanje po agentu.
@@ -37,6 +38,7 @@
 - [ ] Testirati paralelne odgovore, greške, ćutanje agenta i zaštitu od petlji.
 - [ ] Testirati duplikate, ponovno povezivanje i restart tokom odgovaranja.
 - [ ] Testirati zabranu pristupa i odvajanje privatnih podataka između soba.
+- [ ] Testirati prelazak pojedinačne sesije u „Multi-agent“ bez pretvaranja u grupni chat.
 - [ ] Proveriti da pojedinačni razgovori i postojeći kanali rade nepromenjeno.
 - [ ] Demonstrirati zajednički razgovor sva tri agenta sa korisnikom u izolovanom okruženju.
 - [ ] Dokumentovati upotrebu, ograničenja i postupak povratka na prethodnu verziju.
