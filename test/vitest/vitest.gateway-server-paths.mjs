@@ -179,6 +179,7 @@ export const gatewayDatabaseWorkerTestFiles = [
   "src/gateway/openclaw-id/service-upgrade.persistence.test.ts",
   "src/gateway/openclaw-id/service.disabled-member-import.test.ts",
   "src/gateway/openclaw-id/service.role-presets.test.ts",
+  "src/gateway/group-chat-store.test.ts",
   "src/gateway/openresponses-session-store.test.ts",
   "src/gateway/operator-approval-mcp-grants.test.ts",
   "src/gateway/operator-approval-participation-replay.test.ts",

@@ -26,6 +26,7 @@ import { renderChildSessionLoadError } from "./app-sidebar-session-row-render.ts
 import { renderSessionSection as SessionSection } from "./app-sidebar-session-section-render.tsx";
 import { sidebarPinnedSessionRows } from "./app-sidebar-session-types.ts";
 import { areSessionCatalogsSettled } from "./session-data-catalog.ts";
+import { TeamRoomSidebar } from "./team-room-sidebar.tsx";
 
 function RosterLoadMore(props: {
   host: SidebarSessionListHost;
@@ -297,6 +298,7 @@ export function renderSessionListFrame(host: () => SidebarSessionListHost, body:
       ) : undefined}
       {renderSessionListError(host())}
       <PinnedSessionSection host={host()} />
+      <Show when={host().sessionDataContext}>{(ctx) => <TeamRoomSidebar context={ctx()} />}</Show>
       {body}
     </section>
   );

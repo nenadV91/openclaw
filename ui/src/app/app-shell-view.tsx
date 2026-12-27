@@ -1,7 +1,7 @@
 import type { JSX as SolidJSX } from "@solidjs/web";
-import "../lib/toast-host.tsx";
 import { createMemo, createSignal, lazy, onSettled, Show } from "solid-js";
 import { registerModalSurface } from "../components/overlay-registry.ts";
+import "../lib/toast-host.tsx";
 import { LazySettingsFeedback, LazySettingsSidebar } from "../components/settings-sidebar-lazy.tsx";
 import { GatewayConnectionView } from "../components/solid/gateway-connection-view.tsx";
 import { GatewayStatus, gatewayStatusLabel } from "../components/solid/gateway-status.tsx";
@@ -13,6 +13,8 @@ import {
   ContextNewSessionAction,
   renderNewSessionLink as NewSessionLink,
 } from "../components/solid/new-session-link.tsx";
+import { teamRooms } from "../components/team-room-state.ts";
+import { TeamRoomView } from "../components/team-room-view.tsx";
 import { buildExternalLinkRel, EXTERNAL_LINK_TARGET } from "../lib/external-link.ts";
 import { isGatewayConnectionAttemptPending } from "../lib/gateway-status.ts";
 import { KEYBOARD_SHORTCUT_COMBOS } from "../lib/keyboard-shortcut-contract.ts";
@@ -124,6 +126,10 @@ export function ApplicationShell(props: {
     pluginRevision();
     return readShellView(props.host);
   });
+  const teamStore = createMemo(() =>
+    view().gatewayConnected ? teamRooms(view().context.gateway) : undefined,
+  );
+  const selectedRoom = createMemo(() => teamStore()?.selected());
   const navPageShown = createMemo<{ hidden: boolean; collapsed: boolean; instant: boolean }>(
     (previous) => {
       const { navPageHidden: hidden, navCollapsed: collapsed } = view();
@@ -479,6 +485,7 @@ export function ApplicationShell(props: {
             "content",
             {
               "content--chat": view().chatLikeRoute,
+              "content--team-room": Boolean(selectedRoom()),
               "content--workbench": view().workbenchRoute,
               "content--new-session": view().activeRoute === "new-session",
               "content--connecting": view().initialGatewayConnection,
@@ -531,9 +538,24 @@ export function ApplicationShell(props: {
                 onReload={props.host.refreshControlUi}
               />
             </Show>
+            <Show when={selectedRoom()} keyed>
+              {(id) => (
+                <TeamRoomView
+                  id={id}
+                  store={teamStore()!}
+                  context={view().context}
+                  router={view().runtime.router}
+                  closeDrawer={() => {
+                    if (view().navDrawerOpen) {
+                      props.host.closeNavDrawer();
+                    }
+                  }}
+                />
+              )}
+            </Show>
             <RouterOutlet
               ref={(element) => (props.host.routeOutlet = element)}
-              inert={view().reloadRequired}
+              inert={view().reloadRequired || Boolean(selectedRoom())}
               aria-disabled={view().reloadRequired ? "true" : undefined}
               router={view().runtime.router}
               retryContext={view().context}

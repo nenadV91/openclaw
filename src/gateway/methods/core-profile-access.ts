@@ -5,6 +5,7 @@ const PROFILE_DEPENDENT_CORE_PREFIXES = [
   "chat.",
   "conversations.",
   "controlUi.session",
+  "groupChat.",
   "mcp.app.",
   "mentions.",
   "openclaw.approval.",
