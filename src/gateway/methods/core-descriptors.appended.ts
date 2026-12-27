@@ -91,4 +91,9 @@ export const CORE_GATEWAY_METHOD_SPECS_APPENDED = [
   ],
   ["health.ping", "health-ping", "operator.read", "2026.12"],
   ["usage.account", "usage", "operator.admin", "2026.12", OBSERVATION],
+  ["groupChat.list", "group-chat", "operator.admin", "2026.12"],
+  ["groupChat.create", "group-chat", "operator.admin", "2026.12"],
+  ["groupChat.send", "group-chat", "operator.admin", "2026.12"],
+  ["groupChat.stop", "group-chat", "operator.admin", "2026.12"],
+  ["groupChat.retry", "group-chat", "operator.admin", "2026.12"],
 ] as const satisfies readonly CoreGatewayMethodSpecRow[];

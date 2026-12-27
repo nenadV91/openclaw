@@ -54,3 +54,17 @@ Jedan razgovor u bočnoj traci, sa čovekom i više nezavisnih agenata. Svaki od
 Jedna soba u memoriji daje isti zamrznuti presek oboma. Sledeći primalac može da citira prethodni odgovor. Prazan i nepoznat izbor se odbijaju, duplikati uklanjaju. Za izvršavanje se prosleđuje samo provereni izbor, bez ponovnog čitanja oznaka iz teksta. Test ne potvrđuje isporuku pravim modelima, trajnost ili dozvole.
 
 Sledeća odluka: pregledati skladištenje, životni vek sobe i proveru prava pre izmene Gateway ugovora. Za sidebar sačuvati postojeće pravilo u ui/src/components/sidebar-projection-memo.ts i ne zaključivati članstvo u sobi na osnovu participants.
+
+## Radna implementacija u izdvojenoj grani
+
+Pristup je ograničen na prijavljenog vlasnika Gateway-a sa operator.admin. Sintetički pozivi i drugi profili nemaju pristup. U bočnoj traci izabrati + pored grupnih razgovora, imenovati sobu, odabrati 2–8 agenata i koordinatora. Izbor primaoca menja ko odgovara, ne vidljivost. Za sve koristiti @svi; za pojedinca koristiti jedinstveni ID. Svaki izabrani agent predstavlja zaseban poziv. Model može imati sopstvenu kvotu ili naplatu.
+
+Gateway koristi groupChat.list/create/send/stop/retry. Odgovori su izolovane tekstualne generacije bez alata i uvoza privatnih sesija, ne pun radni kontekst direktnog razgovora. Prethodne poruke se prosleđuju kao ograničena istorija; uz citat se čuva veza do originala. Ne unositi tajne. Odgovori nisu token-stream: klijent osvežava snimak sobe dok traje runda. Po ponovnom povezivanju učitava se lista iznova. Posle prekida servera nedovršeni odgovori ne pokreću se sami.
+
+Postojeće worker skladište zadržava verzionisani zapis po sobi (core:group-chat/rooms, format 1). Nema nove SQL tabele ni migracije postojećih sesija. Granice prve verzije: 40 soba, 6000 znakova po pitanju i ograničena veličina snimka; ne brišemo istoriju automatski. Promena članstva i brisanje nisu deo ove verzije.
+
+Pre aktivacije proveriti na izolovanom nalogu i novom stanju, bez pristupa privatnim podacima ili deljenja aktivnog porta. Proveriti tok: nova soba → pitanje svima → pojedinačni citat → stop → ponovi → ponovno otvaranje. Proveriti i direktan razgovor i Multi-agent. Za povratak zaustaviti samo probnu instancu i koristiti prethodnu verziju klijenta i servera zajedno; ne brisati zapise. Aktivni Gateway se ne menja bez dodatne saglasnosti.
+
+## Granice provere
+
+Provereni su simulirani odgovori, autorizacija vlasnika, ponovno otvaranje izolovane SQLite baze, odvojeni prikaz soba, postojeći Multi-agent red, prebacivanje veze i Chromium prikaz tri probna autora sa unosom na mobilnoj širini. To nije demonstracija tri povezana modela. Pre aktivacije ostaju provera dinamičkog prelaska sesije u Multi-agent i demonstracija sa stvarnim agentima. Prijava, puna izgradnja distribucije i instalacija nisu potvrđene.
