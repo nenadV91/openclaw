@@ -51,3 +51,7 @@ Keep local fixes local. Before redesigning a shared path, compare reuse with rem
 - Update [user docs](docs/AGENTS.md#page-size-and-content) when a change affects what users need to know, do, configure, or expect. If the docs are still accurate and sufficient, leave them alone. Otherwise, revise existing guidance and add only what's missing. Keep implementation details out of user docs. Put fix notes in PRs and leave the changelog to [releases](contributing/reference/RELEASING.md).
 - Edit [instructions](.agents/skills/openclaw-writing/references/agent-instructions.md) at their owner. [Skill setup](.agents/skills/AGENTS.md).
 - [Secrets](docs/gateway/secrets.md), [credentials](docs/auth-credential-semantics.md), [security reporting](SECURITY.md).
+
+## Fork development
+
+For nenadV91/openclaw, follow [FORK.md](FORK.md). Keep main upstream-only. Target custom for features. Promotion to stable and live deployment require separate owner approval.

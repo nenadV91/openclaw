@@ -1,0 +1,31 @@
+name: Custom integration
+on:
+  push:
+    branches: [custom]
+  pull_request:
+    branches: [custom]
+permissions:
+  contents: read
+concurrency:
+  group: custom-integration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.repository == 'nenadV91/openclaw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENCLAW_VITEST_RUNTIME: node
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: "24.24.0"
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm ui:build
+      - run: |
+          pnpm test src/gateway/group-chat*.test.ts src/gateway/server-methods/group-chat.test.ts src/gateway/methods/registry.test.ts src/auto-reply/group-thread*.test.ts ui/src/components/group-chat.test.tsx ui/src/components/team-room-sidebar.test.tsx --maxWorkers=1
+      - run: pnpm test ui/src/e2e/group-chat.e2e.test.ts ui/src/e2e/sidebar-show-all.e2e.test.ts --maxWorkers=1
