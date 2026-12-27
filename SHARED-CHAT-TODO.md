@@ -16,7 +16,7 @@
 - [x] Uvesti trajno čuvanje članstva, redosleda poruka i stanja izvršavanja kroz postojeće verzionisano skladište.
 - [x] Proveravati pristup pri svakom čitanju, slanju, pretplati i upravljanju odgovorima.
 - [x] Izolovati radne sesije po sobi i agentu bez uvoza privatnih razgovora.
-- [x] Implementirati izbor koordinatora, pojedinačnih agenata i svih agenata.
+- [x] Implementirati slanje svima bez oznake i pojedinačno pozivanje preko @imena.
 - [x] Ograničiti svaki ljudski zahtev na jednu rundu bez automatskog odgovaranja među agentima.
 - [x] Sačuvati svaku poruku jednom i povezati odgovor sa autorom i pitanjem.
 - [x] Obnoviti prikaz istorije iz snimka sobe posle ponovnog povezivanja.
@@ -25,12 +25,13 @@
 
 ## 3 · Control UI — Astra Native
 
-- [x] Dodati zasebnu sklopivu sekciju „Grupni chat“ sa izborom članova i koordinatora pri kreiranju sobe.
+- [x] Dodati zasebnu sklopivu sekciju „Grupni chat“ sa izborom članova pri kreiranju sobe.
 - [x] Sačuvati automatsko grupisanje „Multi-agent“ i pojedinačne sesije ispod agenata bez duplikata.
-- [x] Prikazati izabrane agente i broj poziva pre slanja poruke.
+- [x] Prikazati primaoce bez dugmadi za ručni izbor.
+- [x] Omogućiti preimenovanje, dodavanje agenta, arhiviranje i vraćanje sobe.
 - [x] Prikazati zasebne poruke sa autorom, statusom i vezom ka pitanju.
 - [x] Dodati kontrole za prekid i ponavljanje po agentu.
-- [x] Dodati akciju za traženje mišljenja drugog agenta o konkretnom odgovoru.
+- [x] Omogućiti citiranje poruke uz pominjanje drugog agenta.
 - [x] Proveriti tastaturu, mobilni prikaz i povratak u razgovor.
 
 ## 4 · Integracija — Astra GPT i tim

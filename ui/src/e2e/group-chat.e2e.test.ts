@@ -43,9 +43,11 @@ suite.define(() => {
           .click({ timeout: 10000 });
         const chat = page.locator(".group-chat");
         await chat.getByText("Post from research", { exact: true }).waitFor({ timeout: 8000 });
+        expect(await chat.locator(".group-chat-author").allTextContents()).toEqual(agents);
         await page.setViewportSize({ width: 390, height: 844 });
         const field = chat.locator("textarea");
-        await field.fill("@svi test");
+        await field.fill("test");
+
         await field.press("Enter");
         await page.waitForFunction(
           () => document.querySelector<HTMLTextAreaElement>(".group-chat textarea")?.value === "",

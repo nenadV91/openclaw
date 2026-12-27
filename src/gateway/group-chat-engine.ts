@@ -13,6 +13,7 @@ export type Post = {
 };
 
 export type Room = {
+  archived?: boolean;
   id: string;
   name: string;
   agents: string[];

@@ -6,10 +6,10 @@ Predlog prve verzije · [Kontrolna lista](SHARED-CHAT-TODO.md) · osnova: 27a4c6
 
 Jedan razgovor u bočnoj traci, sa čovekom i više nezavisnih agenata. Svaki odgovor je zasebna poruka svog autora, bez posredničkog prepričavanja. Soba nije Git repozitorijum ni grupa postojećih razgovora. Prva verzija ne uvodi projektnu memoriju, uvoz privatnih razgovora, spoljne servise ni autonomnu debatu.
 
-1. Izaberi „Novi grupni razgovor“, članove i jednog koordinatora. U prvoj verziji članstvo je fiksno; za drugi sastav otvori novu sobu.
-2. Bez oznake odgovara samo koordinator. Izbor iz menija ili oznaka imena menja primaoce samo za tu poruku. Oznaka @svi uključuje i koordinatora. Prikaži imena i broj pokretanja pre slanja; nepoznatu ili dvosmislenu oznaku traži da korisnik razreši.
+1. Odaberi članove i ime sobe. Meni ⋯ služi za preimenovanje, dodavanje člana i arhiviranje. Novi član dobija pristup istoriji sobe. Arhiva čuva poruke i omogućava vraćanje.
+2. Bez oznake poruka se upućuje svim članovima. Svaki može da preskoči odgovor, ali svaki poziv može trošiti kvotu. Koristi @astraGPT ili drugi jedinstveni nadimak za direktno pitanje unutar sobe.
 3. Izbor određuje ko odgovara, ne ko može da pročita poruku. Sadržaj je dostupan članovima sobe. Privatne poruke ostaju u zasebnim razgovorima.
-4. Uz odgovor izaberi „Pitaj drugog agenta“. Novi zahtev uključuje referencu na original. Prikaži „Uključeno u zahtev“ tek kad Gateway potvrdi uključivanje teksta, nikada „Viđeno“ na osnovu prihvatanja zahteva.
+4. Uz odgovor izaberi „Odgovori“. Novi zahtev uključuje referencu na original. Prikaži „Uključeno u zahtev“ tek kad Gateway potvrdi uključivanje teksta, nikada „Viđeno“ na osnovu prihvatanja zahteva.
 
 ## Sidebar: dodatna kategorija, bez premeštanja sesija
 
@@ -41,7 +41,7 @@ Jedan razgovor u bočnoj traci, sa čovekom i više nezavisnih agenata. Svaki od
 
 ## Kada je prva verzija spremna
 
-1. Čovek traži da agent A predloži jedinstvenu probnu oznaku. Agent B nije pokrenut. Potom B preko „Pitaj drugog agenta“ tačno citira oznaku bez ručnog kopiranja.
+1. Čovek traži da agent A predloži jedinstvenu probnu oznaku. Agent B nije pokrenut. Potom B preko „Odgovori“ tačno citira oznaku bez ručnog kopiranja.
 2. U sobi sa tri agenta @svi daje jedno pitanje i tri odvojena ishoda. Agent koji u odgovoru napiše @svi ne pokreće novu rundu.
 3. Zaustavljanje jednog agenta ne prekida druge. Prekid veze, osvežavanje i ponovljeno slanje istog zahteva ne umnožavaju poruke. Restart ne izaziva nove pozive.
 4. Nečlan ne može da učita istoriju niti da prati događaje. Probna oznaka iz privatnog razgovora nije u zahtevima sobe. Postojeći direktni razgovori rade kao ranije.
@@ -57,11 +57,11 @@ Sledeća odluka: pregledati skladištenje, životni vek sobe i proveru prava pre
 
 ## Radna implementacija u izdvojenoj grani
 
-Pristup je ograničen na prijavljenog vlasnika Gateway-a sa operator.admin. Sintetički pozivi i drugi profili nemaju pristup. U bočnoj traci izabrati + pored grupnih razgovora, imenovati sobu, odabrati 2–8 agenata i koordinatora. Izbor primaoca menja ko odgovara, ne vidljivost. Za sve koristiti @svi; za pojedinca koristiti jedinstveni ID. Svaki izabrani agent predstavlja zaseban poziv. Model može imati sopstvenu kvotu ili naplatu.
+Pristup je ograničen na prijavljenog vlasnika Gateway-a sa operator.admin. Sintetički pozivi i drugi profili nemaju pristup. U bočnoj traci izabrati + pored grupnih razgovora, imenovati sobu, odabrati 2–8 agenata. Izbor primaoca menja ko odgovara, ne vidljivost. Za sve nije potrebna oznaka; za pojedinca koristiti jedinstveni ID. Svaki izabrani agent predstavlja zaseban poziv. Model može imati sopstvenu kvotu ili naplatu.
 
-Gateway koristi groupChat.list/create/send/stop/retry. Odgovori su izolovane tekstualne generacije bez alata i uvoza privatnih sesija, ne pun radni kontekst direktnog razgovora. Prethodne poruke se prosleđuju kao ograničena istorija; uz citat se čuva veza do originala. Ne unositi tajne. Odgovori nisu token-stream: klijent osvežava snimak sobe dok traje runda. Po ponovnom povezivanju učitava se lista iznova. Posle prekida servera nedovršeni odgovori ne pokreću se sami.
+Gateway koristi groupChat.list/create/update/send/stop/retry. Odgovori su izolovane tekstualne generacije bez alata i uvoza privatnih sesija, ne pun radni kontekst direktnog razgovora. Prethodne poruke se prosleđuju kao ograničena istorija; uz citat se čuva veza do originala. Ne unositi tajne. Odgovori nisu token-stream: klijent osvežava snimak sobe dok traje runda. Po ponovnom povezivanju učitava se lista iznova. Posle prekida servera nedovršeni odgovori ne pokreću se sami.
 
-Postojeće worker skladište zadržava verzionisani zapis po sobi (core:group-chat/rooms, format 1). Nema nove SQL tabele ni migracije postojećih sesija. Granice prve verzije: 40 soba, 6000 znakova po pitanju i ograničena veličina snimka; ne brišemo istoriju automatski. Promena članstva i brisanje nisu deo ove verzije.
+Postojeće worker skladište zadržava verzionisani zapis po sobi (core:group-chat/rooms, format 1). Nema nove SQL tabele ni migracije postojećih sesija. Granice prve verzije: 40 soba, 6000 znakova po pitanju i ograničena veličina snimka; ne brišemo istoriju automatski. Nema uklanjanja članova niti trajnog brisanja.
 
 Pre aktivacije proveriti na izolovanom nalogu i novom stanju, bez pristupa privatnim podacima ili deljenja aktivnog porta. Proveriti tok: nova soba → pitanje svima → pojedinačni citat → stop → ponovi → ponovno otvaranje. Proveriti i direktan razgovor i Multi-agent. Za povratak zaustaviti samo probnu instancu i koristiti prethodnu verziju klijenta i servera zajedno; ne brisati zapise. Aktivni Gateway se ne menja bez dodatne saglasnosti.
 

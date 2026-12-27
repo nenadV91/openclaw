@@ -90,6 +90,7 @@ export const CORE_GATEWAY_METHOD_SPECS_APPENDED = [
     SIDECAR_CONTROL_PLANE_WRITE,
   ],
   ["groupChat.list", "group-chat", "operator.admin", "2026.12"],
+  ["groupChat.update", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.create", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.send", "group-chat", "operator.admin", "2026.12"],
   ["groupChat.stop", "group-chat", "operator.admin", "2026.12"],

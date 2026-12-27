@@ -3,7 +3,8 @@ import { gatewayPresentationScope } from "../app/gateway-presentation-scope.ts";
 import type { ApplicationGateway } from "../app/gateway.ts";
 import { formatUiError } from "../lib/format-error.ts";
 
-type Room = {
+export type Room = {
+  archived?: boolean;
   id: string;
   name: string;
   agents: string[];
@@ -44,7 +45,7 @@ function createTeamRooms(gateway: ApplicationGateway, scope: number) {
       }
       setRooms(result.rooms);
       setError("");
-      if (!result.rooms.some((room) => room.id === selected())) {
+      if (!result.rooms.some((room) => room.id === selected() && !room.archived)) {
         select(undefined);
       }
     } catch (e) {
@@ -67,6 +68,9 @@ function createTeamRooms(gateway: ApplicationGateway, scope: number) {
     }
     generation++;
     setRooms((rows) => [result.room, ...rows.filter((r) => r.id !== result.room.id)]);
+    if (result.room.archived && selected() === result.room.id) {
+      select(undefined);
+    }
     return result;
   }
   return { rooms, selected, select, request, refresh, error, scope, ownerClient };

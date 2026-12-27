@@ -62,3 +62,30 @@ it("keeps a single three-agent round through a reconnect and isolates room histo
   expect(f.data.get(other)?.messages).toEqual([]);
   expect((await f.call("list", {}))[1].rooms).toHaveLength(2);
 });
+
+it("preserves history through edits, broadcasts by default and blocks archived sends", async () => {
+  const f = fixture();
+  const roomId = (
+    await f.call("create", { name: "First", agents: ["alice", "bob"], coordinator: "alice" })
+  )[1].room.id;
+  const send = (requestId: string) => f.call("send", { roomId, text: "Hello", requestId });
+  await send("one");
+  await vi.waitFor(() =>
+    expect(f.data.get(roomId)?.messages.filter((p) => p.status === "published")).toHaveLength(3),
+  );
+  const previous = f.data.get(roomId)?.messages;
+  expect((await f.call("update", { roomId, addAgent: "unknown" }))[0]).toBe(false);
+  expect((await f.call("update", { roomId, archived: true }, "other"))[0]).toBe(false);
+  await f.call("update", { roomId, name: "Second", addAgent: "carol" });
+  await f.call("update", { roomId, archived: true });
+  expect((await send("two"))[0]).toBe(false);
+  await f.call("update", { roomId, archived: false });
+  expect(f.data.get(roomId)).toMatchObject({
+    name: "Second",
+    agents: ["alice", "bob", "carol"],
+    messages: previous,
+    archived: false,
+  });
+  await send("three");
+  await vi.waitFor(() => expect(f.run).toHaveBeenCalledTimes(5));
+});

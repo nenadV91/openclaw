@@ -1,5 +1,13 @@
-import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { focusComposerInput, preserveComposerActionTarget } from "../lib/composer-input.ts";
+import { detectTextDirection } from "../lib/text-direction.ts";
 import { generateUUID } from "../lib/uuid.ts";
+import { groupMessages } from "../pages/chat/chat-thread-grouping.ts";
+import { MessageGroup } from "../pages/chat/components/chat-message-group-view.tsx";
+import { Icon } from "./solid/icon.tsx";
+import "../styles/chat.ts";
+import "../styles/chat/composer.css";
+import "../styles/chat/composer-surface.css";
 import "./group-chat.css";
 
 type Post = {
@@ -27,7 +35,13 @@ const statuses = {
   interrupted: "Interrupted",
 };
 
-function recipients(text: string, members: { id: string; name: string }[], selection: string[]) {
+function handle(value: string) {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+function recipients(text: string, members: { id: string; name: string }[]) {
   const ids = new Set<string>();
   for (const match of text.matchAll(/(?:^|\s)@([\p{L}\p{N}_.-]+)/gu)) {
     const tag = (match[1] ?? "").replace(/\.+$/, "").toLowerCase();
@@ -38,7 +52,7 @@ function recipients(text: string, members: { id: string; name: string }[], selec
       continue;
     }
     const matches = members.filter(
-      (m) => m.id.toLowerCase() === tag || m.name.toLowerCase() === tag,
+      (m) => m.id.toLowerCase() === tag || (handle(tag) !== "" && handle(m.name) === handle(tag)),
     );
     if (matches.length !== 1 || !matches[0]) {
       return {
@@ -48,7 +62,7 @@ function recipients(text: string, members: { id: string; name: string }[], selec
     }
     ids.add(matches[0].id);
   }
-  return { ids: ids.size ? [...ids] : selection, error: "" };
+  return { ids: ids.size ? [...ids] : members.map((member) => member.id), error: "" };
 }
 
 export function GroupChat(props: Props) {
@@ -60,7 +74,6 @@ export function GroupChat(props: Props) {
 }
 function RoomView(props: Props & { roomId: string }) {
   const [draft, setDraft] = createSignal("");
-  const [chosen, setChosen] = createSignal<string[] | null>(null);
   const [quote, setQuote] = createSignal<string>();
   const [error, setError] = createSignal("");
   const [pending, setPending] = createSignal<string[]>([]);
@@ -87,8 +100,7 @@ function RoomView(props: Props & { roomId: string }) {
   );
   const byId = createMemo(() => new Map(posts().map((post) => [post.id, post])));
   const running = createMemo(() => posts().some((p) => p.status === "running"));
-  const selection = createMemo(() => chosen() ?? [props.room.coordinator]);
-  const targets = createMemo(() => recipients(draft(), members(), selection()));
+  const targets = createMemo(() => recipients(draft(), members()));
   const quoted = createMemo(() => posts().find((p) => p.id === quote()));
   const unavailable = () =>
     !draft().trim() ||
@@ -115,7 +127,6 @@ function RoomView(props: Props & { roomId: string }) {
       if (method === "send") {
         previous = undefined;
         setDraft("");
-        setChosen(null);
         setQuote(undefined);
       }
     } catch (e) {
@@ -148,171 +159,205 @@ function RoomView(props: Props & { roomId: string }) {
     void mutate("send", { ...payload, requestId: previous.id }, "send");
   }
   function cite(post: Post) {
-    const other = members().find((m) => m.id !== post.author);
     setQuote(post.id);
-    setChosen(other ? [other.id] : []);
-    input?.focus();
+    if (input) {
+      focusComposerInput(input);
+    }
   }
+  let log: HTMLDivElement | undefined;
+  let pinned = true;
+  onSettled(() => {
+    const last = posts().at(-1);
+    if (log && (pinned || last?.author === "human")) {
+      log.scrollTop = log.scrollHeight;
+    }
+  });
   return (
     <section class="group-chat" aria-label={props.room.name}>
-      <header>
+      <header class="group-chat-header">
         <strong>{props.room.name}</strong>
-        <button class="btn" type="button" onClick={() => props.onClose()}>
-          Close
+        <button
+          class="btn btn--icon"
+          type="button"
+          aria-label="Close"
+          onClick={() => props.onClose()}
+        >
+          <Icon name="x" />
         </button>
       </header>
-      <div class="group-chat-log" role="log" aria-label="Room messages" tabindex={0}>
+      <div
+        class="group-chat-log"
+        role="log"
+        aria-label="Room messages"
+        tabindex={0}
+        ref={(el) => {
+          log = el;
+        }}
+        onScroll={(event) => {
+          const node = event.currentTarget;
+          pinned = node.scrollHeight - node.scrollTop - node.clientHeight < 64;
+        }}
+      >
         <For
-          each={posts()}
+          each={posts().filter((post) => post.status !== "silent")}
           keyed={(p) => p.id}
-          fallback={<p>Ask the coordinator or use @svi to ask everyone.</p>}
+          fallback={<p class="muted">Message everyone or mention an agent.</p>}
         >
-          {(post) => (
-            <article id={`group-post-${post().id}`} tabindex={-1} data-status={post().status}>
-              <div class="group-chat-line">
-                <strong>{name(post().author)}</strong>
-                <small>
-                  #{post().seq} · {statuses[post().status]}
-                </small>
-              </div>
-              <Show when={byId().get(post().replyTo ?? "")}>
-                {(parent) => (
-                  <button
-                    type="button"
-                    class="group-chat-reference"
-                    onClick={() => document.getElementById(`group-post-${parent().id}`)?.focus()}
-                  >
-                    ↳ #{parent().seq} {name(parent().author)}: {parent().text.slice(0, 90)}
-                  </button>
-                )}
-              </Show>
-              <Show when={post().text}>
-                <p>{post().text}</p>
-              </Show>
-              <Show when={post().author !== "human"}>
-                <Show when={post().status === "published"}>
-                  <button
-                    type="button"
-                    class="btn"
-                    disabled={pending().includes("send")}
-                    onClick={() => cite(post())}
-                  >
-                    Ask another agent
-                  </button>
+          {(post) => {
+            const human = () => post().author === "human";
+            const parent = createMemo(() => byId().get(post().replyTo ?? ""));
+            const group = createMemo(() => {
+              const message = {
+                role: human() ? "user" : "assistant",
+                content: post().text,
+                id: post().id,
+              };
+              const [entry] = groupMessages([{ kind: "message", key: post().id, message }]);
+              return entry?.kind === "group" ? entry : undefined;
+            });
+            return (
+              <article
+                id={`group-post-${post().id}`}
+                tabindex={-1}
+                data-status={post().status}
+                data-author={human() ? "human" : "agent"}
+              >
+                <Show when={!human() && post().status === "published"}>
+                  <div class="group-chat-author">{name(post().author)}</div>
                 </Show>
-                <Show when={post().status === "running"}>
-                  <button
-                    type="button"
-                    class="btn"
-                    aria-label={`Stop ${name(post().author)} #${post().seq}`}
-                    disabled={pending().includes(post().id)}
-                    onClick={() => void mutate("stop", { messageId: post().id }, post().id)}
-                  >
-                    Stop
-                  </button>
+                <Show when={human() && parent()}>
+                  {(source) => (
+                    <button
+                      type="button"
+                      class="group-chat-reference"
+                      onClick={() => document.getElementById(`group-post-${source().id}`)?.focus()}
+                    >
+                      ↳ {name(source().author)}: {source().text.slice(0, 90)}
+                    </button>
+                  )}
                 </Show>
-                <Show when={["failed", "interrupted", "stopped"].includes(post().status)}>
-                  <button
-                    type="button"
-                    class="btn"
-                    aria-label={`Retry ${name(post().author)} #${post().seq}`}
-                    disabled={
-                      posts().some((p) => p.author === post().author && p.status === "running") ||
-                      pending().includes(post().id)
-                    }
-                    onClick={() => void mutate("retry", { messageId: post().id }, post().id)}
-                  >
-                    Retry
-                  </button>
+                <Show
+                  when={post().status === "published"}
+                  fallback={
+                    <div class="group-chat-state">
+                      <strong>{name(post().author)}</strong> <span>{statuses[post().status]}</span>
+                      <Show when={post().status === "running"}>
+                        <button
+                          class="btn"
+                          type="button"
+                          aria-label={`Stop ${name(post().author)} #${post().seq}`}
+                          disabled={pending().includes(post().id)}
+                          onClick={() => void mutate("stop", { messageId: post().id }, post().id)}
+                        >
+                          Stop
+                        </button>
+                      </Show>
+                      <Show when={["failed", "interrupted", "stopped"].includes(post().status)}>
+                        <button
+                          class="btn"
+                          type="button"
+                          aria-label={`Retry ${name(post().author)} #${post().seq}`}
+                          disabled={
+                            posts().some(
+                              (p) => p.author === post().author && p.status === "running",
+                            ) || pending().includes(post().id)
+                          }
+                          onClick={() => void mutate("retry", { messageId: post().id }, post().id)}
+                        >
+                          Retry
+                        </button>
+                      </Show>
+                    </div>
+                  }
+                >
+                  <Show when={group()}>
+                    {(entry) => (
+                      <MessageGroup
+                        group={entry()}
+                        options={{
+                          showReasoning: false,
+                          showToolCalls: false,
+                          assistantName: name(post().author),
+                          onReply: () => cite(post()),
+                        }}
+                      />
+                    )}
+                  </Show>
                 </Show>
-              </Show>
-            </article>
-          )}
+              </article>
+            );
+          }}
         </For>
       </div>
       <form
+        class="agent-chat__composer-shell"
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
       >
-        <Show when={quote()}>
-          <div class="group-chat-line">
-            <span>
-              Reply to #{quoted()?.seq}: {quoted()?.text.slice(0, 80) ?? "Unavailable"}
-            </span>
-            <button
-              type="button"
-              class="btn"
-              disabled={pending().includes("send")}
-              onClick={() => {
-                setQuote(undefined);
-                setChosen(null);
-              }}
-            >
-              Remove quote
-            </button>
-          </div>
-        </Show>
-        <fieldset disabled={pending().includes("send")}>
-          <legend>Responders · visible to all room members</legend>
-          <div class="group-chat-line">
-            <For each={members()}>
-              {(m) => (
-                <button
-                  class="btn"
-                  type="button"
-                  aria-pressed={targets().ids.includes(m.id) ? "true" : "false"}
-                  title={`@${m.id}`}
-                  onClick={() =>
-                    setChosen(
-                      selection().includes(m.id)
-                        ? selection().filter((id) => id !== m.id)
-                        : [...selection(), m.id],
-                    )
-                  }
-                >
-                  {m.name}
-                  {m.id === props.room.coordinator ? " · coordinator" : ""} (@{m.id})
-                </button>
-              )}
-            </For>
-            <button class="btn" type="button" onClick={() => setChosen(props.room.agents)}>
-              All (@svi)
-            </button>
-          </div>
-        </fieldset>
-        <small role="status">
-          {targets().error ||
-            (targets().ids.length
-              ? `Model calls: ${targets().ids.length} · ${targets().ids.map(name).join(", ")}`
-              : "Select a responder")}
-          {running() ? " · Waiting for this round to finish" : ""}
-        </small>
         <Show when={error()}>
           <div role="alert">{error()}</div>
         </Show>
-        <div class="group-chat-compose">
-          <textarea
-            ref={(el) => {
-              input = el;
-            }}
-            rows={2}
-            aria-label="Message"
-            placeholder="Message · @agent or @svi overrides selection"
-            value={draft()}
-            readonly={pending().includes("send")}
-            onInput={(e) => setDraft(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-                e.preventDefault();
-                send();
-              }
-            }}
-          />
-          <button class="btn primary" type="submit" disabled={unavailable()}>
-            Send
-          </button>
+        <Show when={targets().error}>
+          <div role="alert">{targets().error}</div>
+        </Show>
+        <div class="agent-chat__input">
+          <Show when={quote()}>
+            <div class="group-chat-state">
+              <span>↳ {quoted()?.text.slice(0, 80) ?? "Unavailable"}</span>
+              <button
+                type="button"
+                class="btn btn--icon"
+                aria-label="Remove quote"
+                disabled={pending().includes("send")}
+                onClick={() => setQuote(undefined)}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+          </Show>
+          <div class="agent-chat__composer-input-row">
+            <div class="agent-chat__composer-combobox">
+              <textarea
+                ref={(el) => {
+                  input = el;
+                }}
+                rows={2}
+                aria-label="Message"
+                dir={detectTextDirection(draft())}
+                placeholder={`Message ${props.room.name}`}
+                value={draft()}
+                readonly={pending().includes("send")}
+                onInput={(e) => setDraft(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <div class="agent-chat__composer-footer" onMouseDown={preserveComposerActionTarget}>
+            <span role="status" class="group-chat-hint">
+              {running()
+                ? "Waiting for responses…"
+                : targets().ids.length === members().length
+                  ? `Everyone · ${members().length} agents`
+                  : targets().ids.map(name).join(", ")}
+            </span>
+            <div class="agent-chat__composer-actions">
+              <button
+                class="chat-send-btn chat-send-btn--send"
+                type="submit"
+                aria-label="Send"
+                disabled={unavailable()}
+              >
+                <Icon name="arrowUp" />
+              </button>
+            </div>
+          </div>
         </div>
       </form>
     </section>

@@ -171,7 +171,7 @@ describe("gateway method registry", () => {
     expect(registry.getScope("aux.approvals")).toBe("operator.approvals");
     expect(registry.isControlPlaneWrite("templates.add.apply")).toBe(true);
     expect(registry.getScope("templates.add.status")).toBe(ADMIN_SCOPE);
-    for (const operation of ["list", "create", "send", "stop", "retry"]) {
+    for (const operation of ["list", "create", "update", "send", "stop", "retry"]) {
       const method = `groupChat.${operation}`;
       expect(registry.getScope(method), method).toBe(ADMIN_SCOPE);
       expect(registry.requiresAuthenticatedProfile(method), method).toBe(true);

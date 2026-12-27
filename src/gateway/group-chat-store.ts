@@ -9,6 +9,7 @@ const identifier = z
 const storedRoom = z.strictObject({
   version: z.literal(1),
   room: z.strictObject({
+    archived: z.boolean().optional(),
     id: identifier,
     name: z.string().refine((name) => name.trim().length > 0),
     agents: z.array(identifier).min(2),

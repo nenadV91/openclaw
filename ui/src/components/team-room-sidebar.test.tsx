@@ -70,3 +70,45 @@ it("keeps group rooms separate and retires pending reads on a client switch", as
   expect(ui.queryByText("Workshop")).toBeNull();
   expect(teamRooms(harness.gateway).selected()).toBeUndefined();
 });
+
+it("keeps room identity and history when adding members, renaming, archiving and restoring", async () => {
+  const room = {
+    id: "base",
+    name: "Workshop",
+    coordinator: "main",
+    agents: ["main", "other"],
+    messages: [{ id: "q", text: "hello", author: "human", status: "published", seq: 1 }],
+  };
+  const harness = createGatewayHarness(
+    createTestGatewayClient(async (method, params) => {
+      if (method === "groupChat.list") {
+        return { rooms: [room] };
+      }
+      if (method === "groupChat.update") {
+        const next = params as { name?: string; archived?: boolean; addAgent?: string };
+        if (next.addAgent) {
+          room.agents.push(next.addAgent);
+        }
+        if (next.name) {
+          room.name = next.name;
+        }
+        return { room: { ...room, archived: next.archived } };
+      }
+      throw new Error("Unexpected request");
+    }),
+  );
+  const store = teamRooms(harness.gateway);
+  await store.refresh();
+  store.select(room.id);
+  for (const change of [{ name: "New name" }, { addAgent: "third" }, { archived: true }]) {
+    await store.request("groupChat.update", { roomId: room.id, ...change });
+  }
+  flush();
+  expect(store.selected()).toBeUndefined();
+  expect(store.rooms()[0]?.archived).toBe(true);
+  await store.request("groupChat.update", { roomId: room.id, archived: false });
+  flush();
+  expect(store.rooms()).toEqual([
+    { ...room, archived: false, name: "New name", agents: ["main", "other", "third"] },
+  ]);
+});

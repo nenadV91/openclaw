@@ -23,7 +23,7 @@ function setup(messages: Room["messages"] = []) {
     <GroupChat
       room={room()}
       agents={[
-        { id: "a", name: "Astra" },
+        { id: "a", name: "Astra GPT" },
         { id: "b", name: "Scout" },
         { id: "c", name: "Scout" },
       ]}
@@ -55,15 +55,16 @@ function setup(messages: Room["messages"] = []) {
   };
   return { ui, request, refresh, room, setRoom, type, enter, click, close };
 }
-it("resolves mentions once, blocks ambiguous tags, and resets to coordinator after sending", async () => {
+it("resolves mentions once, blocks ambiguous tags, and defaults to everyone and permits compact names", async () => {
   const { ui, request, type, enter, refresh } = setup();
   for (const text of ["@Scout test", "@unknown test"]) {
     type(text);
     enter();
     expect(request).not.toHaveBeenCalled();
   }
+  expect(ui.container.querySelector("fieldset")).toBeNull();
   type("@svi @b hi");
-  expect(ui.getByRole("status").textContent).toContain("Model calls: 3");
+  expect(ui.getByRole("status").textContent).toContain("Everyone · 3");
   enter(true);
   expect(request).not.toHaveBeenCalled();
   enter();
@@ -79,6 +80,13 @@ it("resolves mentions once, blocks ambiguous tags, and resets to coordinator aft
   enter();
   expect(request).toHaveBeenLastCalledWith(
     "groupChat.send",
+    expect.objectContaining({ agents: ["a", "b", "c"] }),
+  );
+  await waitForSolid(() => expect(refresh).toHaveBeenCalledTimes(2));
+  type("@astraGPT test");
+  enter();
+  expect(request).toHaveBeenLastCalledWith(
+    "groupChat.send",
     expect.objectContaining({ agents: ["a"] }),
   );
 });
@@ -87,8 +95,8 @@ it("cites another agent and reuses the same request ID after uncertain delivery"
     { id: "p", seq: 2, author: "a", text: "Token @svi", status: "published" },
   ]);
   request.mockRejectedValueOnce(new Error("Disconnected"));
-  click("Ask another agent");
-  type("Check this");
+  click("Reply to message");
+  type("@b Check this");
   click("Send");
   await waitForSolid(() => expect(ui.getByRole("alert").textContent).toBe("Disconnected"));
   click("Send");
@@ -97,7 +105,7 @@ it("cites another agent and reuses the same request ID after uncertain delivery"
   expect(request.mock.calls[0]?.[1]).toMatchObject({
     agents: ["b"],
     replyTo: "p",
-    text: "Check this",
+    text: "@b Check this",
   });
 });
 it("keeps a draft during a round, deduplicates history and targets individual attempts", async () => {
@@ -110,7 +118,7 @@ it("keeps a draft during a round, deduplicates history and targets individual at
   type("@b hello");
   enter();
   expect(request).not.toHaveBeenCalled();
-  click("Stop Astra #3");
+  click("Stop Astra GPT #3");
   await waitForSolid(() => expect(refresh).toHaveBeenCalledOnce());
   expect(request).toHaveBeenCalledWith("groupChat.stop", { roomId: "one", messageId: "r" });
   setRoom({
@@ -153,4 +161,18 @@ it("does not carry a draft or a late failure into another room", async () => {
   expect(ui.getByRole("textbox")).toHaveProperty("value", "");
   click("Close");
   expect(close).toHaveBeenCalledOnce();
+});
+it("uses native sender groups and omits repeated delivery labels", () => {
+  const { ui } = setup([
+    { id: "q", author: "human", seq: 1, text: "Hello", status: "published" },
+    { id: "r", author: "a", seq: 2, text: "Welcome", status: "published", replyTo: "q" },
+  ]);
+  expect(ui.container.querySelector(".chat-group.user .chat-bubble")?.textContent).toContain(
+    "Hello",
+  );
+  expect(ui.container.querySelector(".chat-group.assistant .chat-bubble")?.textContent).toContain(
+    "Welcome",
+  );
+  expect(ui.container.querySelector(".agent-chat__input textarea")).toBe(ui.getByRole("textbox"));
+  expect(ui.container.textContent).not.toContain("Published");
 });

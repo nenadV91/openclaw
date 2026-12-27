@@ -143,6 +143,41 @@ export function createRoomService(deps: {
       if (!saved || !visible(saved)) {
         throw new Error("Unknown room");
       }
+      if (req.method === "groupChat.update") {
+        if (
+          saved.messages.some((p) => p.status === "running") ||
+          Object.keys(params).some(
+            (k) => !["roomId", "name", "addAgent", "archived"].includes(k),
+          ) ||
+          Object.keys(params).length < 2
+        ) {
+          throw new Error("Invalid room edit");
+        }
+        room = structuredClone(saved);
+        if (params.name !== undefined) {
+          room.name = field(params.name, 80).trim();
+        }
+        if (params.archived !== undefined) {
+          if (typeof params.archived !== "boolean") {
+            throw new Error("Invalid archive state");
+          }
+          room.archived = params.archived;
+        }
+        if (params.addAgent !== undefined) {
+          const agent = field(params.addAgent);
+          if (!room.agents.includes(agent)) {
+            room.agents = recipients([...room.agents, agent], allowed);
+          }
+        }
+        authority.assertCurrent();
+        write(room);
+        await flush();
+        respond(true, { room }, undefined);
+        return;
+      }
+      if (saved.archived) {
+        throw new Error("Restore room before sending");
+      }
       authority.assertCurrent();
       checks.set(id, () => {
         const cfg = check();
@@ -156,7 +191,7 @@ export function createRoomService(deps: {
       } else if (req.method === "groupChat.retry") {
         room = engine.retry(id, field(params.messageId));
       } else if (req.method === "groupChat.send") {
-        const agents = recipients(params.agents ?? [saved.coordinator], saved.agents);
+        const agents = recipients(params.agents ?? saved.agents, saved.agents);
         if (
           Buffer.byteLength(JSON.stringify(saved)) +
             saved.messages.filter((p) => p.status !== "published").length * 33000 +
@@ -200,6 +235,7 @@ const handleRoom = createRoomService({ load: loadRooms, save: saveRoom, run: run
 export const groupChatHandlers: GatewayRequestHandlers = {
   "groupChat.list": handleRoom,
   "groupChat.create": handleRoom,
+  "groupChat.update": handleRoom,
   "groupChat.send": handleRoom,
   "groupChat.stop": handleRoom,
   "groupChat.retry": handleRoom,
