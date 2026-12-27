@@ -38,7 +38,7 @@
 - [x] Testirati paralelne odgovore, greške, ćutanje agenta i zaštitu od petlji.
 - [x] Testirati duplikate, ponovno povezivanje i restart tokom odgovaranja.
 - [x] Testirati zabranu pristupa i odvajanje privatnih podataka između soba.
-- [ ] Testirati prelazak pojedinačne sesije u „Multi-agent“ bez pretvaranja u grupni chat.
+- [x] Testirati prelazak pojedinačne sesije u „Multi-agent“ bez pretvaranja u grupni chat.
 - [x] Proveriti da pojedinačni razgovori i postojeći kanali rade nepromenjeno.
 - [ ] Demonstrirati zajednički razgovor sva tri agenta sa korisnikom u izolovanom okruženju.
 - [x] Dokumentovati upotrebu, ograničenja i postupak povratka na prethodnu verziju.

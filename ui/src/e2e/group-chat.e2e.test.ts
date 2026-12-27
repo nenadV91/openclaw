@@ -54,4 +54,76 @@ suite.define(() => {
       },
     );
   });
+  it("moves an existing session to Multi-agent without creating a room", async () => {
+    await suite.withPage(
+      { viewport: { width: 1280, height: 900 }, locale: "en-US" },
+      async ({ page }) => {
+        const row = {
+          key: "agent:main:launch",
+          kind: "direct" as const,
+          displayName: "Launch handoff",
+          updatedAt: 1,
+        };
+        const gateway = await installMockGateway(page, {
+          sessions: [row],
+          featureMethods: ["groupChat.list", "sessions.list"],
+          methodResponses: {
+            "agents.list": {
+              defaultId: "main",
+              mainKey: "main",
+              scope: "per-sender",
+              agents: [
+                { id: "main", name: "Harbor" },
+                { id: "research", name: "Research" },
+              ],
+            },
+            "groupChat.list": {
+              rooms: [
+                {
+                  id: "existing",
+                  name: "Workshop",
+                  agents: ["main", "research"],
+                  coordinator: "main",
+                  messages: [],
+                },
+              ],
+            },
+          },
+        });
+        await page.goto(suite.server.baseUrl + "chat");
+        await waitForControlUiRoute(page, { routeId: "chat" });
+        const sidebar = page.locator("openclaw-app-sidebar");
+        await sidebar.locator(".sidebar-agent-card__main").click();
+        await page.getByRole("menuitem", { name: "Show all", exact: true }).click();
+        await sidebar
+          .locator('[data-agent-group="main"]')
+          .getByRole("link", { name: /Launch handoff/ })
+          .waitFor({ timeout: 8000 });
+        await gateway.setSessionsListResponse({
+          sessions: [
+            {
+              ...row,
+              updatedAt: 2,
+              participants: [
+                { identity: { type: "agent", id: "main" } },
+                { identity: { type: "agent", id: "research" } },
+              ],
+            },
+          ],
+        });
+        await gateway.emitGatewayEvent("sessions.changed", {
+          reason: "updated",
+          sessionKey: row.key,
+        });
+        await sidebar
+          .locator('[data-session-section="agent:multi"]')
+          .getByRole("link", { name: /Launch handoff/ })
+          .waitFor({ timeout: 8000 });
+        expect(await sidebar.getByRole("link", { name: /Launch handoff/ }).count()).toBe(1);
+        expect(await sidebar.locator(".team-rooms__room span").allTextContents()).toEqual([
+          "Workshop",
+        ]);
+      },
+    );
+  });
 });

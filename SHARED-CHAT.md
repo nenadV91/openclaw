@@ -67,4 +67,4 @@ Pre aktivacije proveriti na izolovanom nalogu i novom stanju, bez pristupa priva
 
 ## Granice provere
 
-Provereni su simulirani odgovori, autorizacija vlasnika, ponovno otvaranje izolovane SQLite baze, odvojeni prikaz soba, postojeći Multi-agent red, prebacivanje veze i Chromium prikaz tri probna autora sa unosom na mobilnoj širini. To nije demonstracija tri povezana modela. Pre aktivacije ostaju provera dinamičkog prelaska sesije u Multi-agent i demonstracija sa stvarnim agentima. Prijava, puna izgradnja distribucije i instalacija nisu potvrđene.
+Provereni su simulirani odgovori, autorizacija vlasnika, ponovno otvaranje izolovane SQLite baze, odvojeni prikaz soba, postojeći Multi-agent red, prebacivanje veze i Chromium prikaz tri probna autora sa unosom na mobilnoj širini. To nije demonstracija tri povezana modela. Dinamički prelazak pojedinačne sesije u Multi-agent bez dupliranja sobe potvrđen je u Chromium-u. Pre aktivacije ostaje demonstracija sa stvarnim agentima. Prijava, puna izgradnja distribucije i instalacija nisu potvrđene.
